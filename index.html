@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Technovex (TVX) — Explorer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="/tvx/logo.png" />
+  <style>
+    :root { --bg:#0b0f17; --card:#121826; --muted:#7a8aa0; --ok:#27c93f; --bad:#ff5555; --txt:#e6edf3; }
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,Segoe UI,Roboto,Ubuntu,sans-serif}
+    header{display:flex;gap:12px;align-items:center;justify-content:center;padding:18px 12px;border-bottom:1px solid #20293a}
+    header img{width:40px;height:40px;border-radius:8px;object-fit:cover}
+    h1{margin:0;font-size:20px}
+    .wrap{max-width:1200px;margin:24px auto;padding:0 12px;display:grid;gap:16px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+    .card{background:var(--card);border:1px solid #1f2738;border-radius:16px;padding:16px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+    .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+    .value{font-size:24px;margin-top:4px}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;font-weight:600;margin-left:8px}
+    .pill.ok{background:rgba(39,201,63,.15);color:var(--ok);border:1px solid rgba(39,201,63,.35)}
+    .pill.bad{background:rgba(255,85,85,.15);color:var(--bad);border:1px solid rgba(255,85,85,.35)}
+    .small{font-size:12px;color:var(--muted)}
+    table{width:100%;border-collapse:collapse;margin-top:8px}
+    th,td{border-bottom:1px solid #1f2738;padding:8px 6px;text-align:left;font-size:14px}
+    th{color:#a8b7cf;font-weight:600}
+    button,input{background:#1b2333;border:1px solid #2a3550;color:#cfe3ff;border-radius:10px;padding:10px 12px}
+    button{cursor:pointer} button:hover{background:#232f46}
+    .rowFlex{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace}
+    .twoCol{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media (max-width: 900px){ .twoCol{grid-template-columns:1fr} }
+    .muted{color:#9fb0c9}
+  </style>
+</head>
+<body>
+  <header>
+    <img src="/tvx/logo.png" alt="TVX"/>
+    <h1>Technovex (TVX) — Explorer <span id="conn" class="pill bad">Disconnected</span></h1>
+  </header>
+
+  <div class="wrap">
+    <!-- KPI row -->
+    <div class="grid">
+      <div class="card">
+        <div class="label">Height</div>
+        <div class="value" id="kpi_height">—</div>
+        <div class="small">Time: <span id="kpi_time">—</span></div>
+      </div>
+      <div class="card">
+        <div class="label">Validators</div>
+        <div class="value"><span id="kpi_validators">—</span></div>
+        <div class="small">Bonded: <span id="kpi_bonded">—</span> TVX</div>
+      </div>
+      <div class="card">
+        <div class="label">Supply</div>
+        <div class="value"><span id="kpi_supply">—</span> TVX</div>
+        <div class="small">Community Pool: <span id="kpi_pool">—</span> TVX</div>
+      </div>
+      <div class="card">
+        <div class="label">Inflation</div>
+        <div class="value"><span id="kpi_inflation">—</span></div>
+        <div class="small">Catching Up: <span id="kpi_sync">—</span></div>
+      </div>
+    </div>
+
+    <!-- PoS / PoW / TPS row -->
+    <div class="grid">
+      <div class="card">
+        <div class="label">PoS (Staking)</div>
+        <div class="value">Bonded Ratio: <span id="pos_ratio">—</span></div>
+        <div class="small">APR (est.): <span id="pos_apr">—</span></div>
+      </div>
+      <div class="card">
+        <div class="label">PoW (Mining)</div>
+        <div class="value">Hashrate: <span id="pow_hash">—</span></div>
+        <div class="small">Algorithm: <span id="pow_algo">—</span> • Difficulty: <span id="pow_diff">—</span> • Avg Block Time: <span id="avg_bt">—</span>s</div>
+      </div>
+      <div class="card">
+        <div class="label">Live TPS</div>
+        <div class="value"><span id="kpi_tps">—</span></div>
+        <div class="small">Window: last <span id="tps_n">20</span> blocks • Total txs: <span id="tps_txs">—</span></div>
+      </div>
+    </div>
+
+    <!-- Wallet + Search -->
+    <div class="twoCol">
+      <div class="card">
+        <div class="rowFlex">
+          <div>
+            <div class="label">Wallet</div>
+            <div class="value mono" id="addr">Connect Keplr to view</div>
+            <div class="small">Balance: <span id="balance">—</span></div>
+          </div>
+          <div><button id="connect">Connect Keplr</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">Search (TVX Tx Hash or Block Height)</div>
+        <div class="rowFlex" style="gap:8px">
+          <input id="searchInput" class="mono" placeholder="Paste TX HASH (AAAA... or 0x...) or enter HEIGHT (e.g. 12345)" style="flex:1" />
+          <button id="btnSearch">Search</button>
+        </div>
+        <div id="searchResult" class="small" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <!-- Governance -->
+    <div class="card">
+      <div class="label">Governance — Active</div>
+      <table id="govtbl">
+        <thead><tr><th>ID</th><th>Title</th><th>Status</th><th>Voting Ends</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="small">Source: /lcd/cosmos/gov/v1beta1/proposals</div>
+    </div>
+
+    <!-- Live Transactions -->
+    <div class="card">
+      <div class="label">Live Transactions</div>
+      <table id="txtbl">
+        <thead><tr><th>Hash</th><th>Height</th><th>Code</th><th>Time</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="small">Source: /lcd/cosmos/tx/v1beta1/txs (recent heights)</div>
+    </div>
+
+    <!-- Recent Blocks -->
+    <div class="card">
+      <div class="label">Recent Blocks</div>
+      <table id="blocks">
+        <thead><tr><th>Height</th><th>Txs</th><th>Time</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="small">Source: /rpc & /lcd</div>
+    </div>
+  </div>
+
+<script>
+  // Helpers
+  const By = id => document.getElementById(id);
+  const TVX_DEC = 1e6;
+  const fmt = (n,d=2)=> (Number.isFinite(n)? Number(n).toLocaleString(undefined,{maximumFractionDigits:d}) : '—');
+  async function J(url){ const r=await fetch(url); if(!r.ok) throw new Error(r.status); return r.json(); }
+
+  // ---- KPIs + PoS
+  async function loadKpis(){
+    try{
+      const st = await J('/rpc/status');
+      const latest = Number(st.result?.sync_info?.latest_block_height||0);
+      const catching = !!st.result?.sync_info?.catching_up;
+      const bl = await J('/lcd/cosmos/base/tendermint/v1beta1/blocks/latest');
+      const hdr = bl?.block?.header || {};
+      By('kpi_height').textContent = latest ? latest.toLocaleString() : '—';
+      By('kpi_time').textContent   = hdr.time ? new Date(hdr.time).toLocaleString() : '—';
+      By('kpi_sync').textContent   = String(catching);
+
+      const v = await J('/lcd/cosmos/staking/v1beta1/validators?status=BOND_STATUS_BONDED&pagination.limit=300');
+      By('kpi_validators').textContent = (v.validators || []).length;
+
+      const pool = await J('/lcd/cosmos/staking/v1beta1/pool');
+      const bondedTokens = Number(pool.pool?.bonded_tokens || 0)/TVX_DEC;
+      By('kpi_bonded').textContent = fmt(bondedTokens);
+
+      const sup = await J('/lcd/cosmos/bank/v1beta1/supply/by_denom?denom=utvx');
+      const totalSupply = Number(sup.amount?.amount || 0)/TVX_DEC;
+      By('kpi_supply').textContent = fmt(totalSupply);
+
+      const cp = await J('/lcd/cosmos/distribution/v1beta1/community_pool');
+      const poolCoin = (cp.pool || []).find(x=>x.denom==='utvx');
+      By('kpi_pool').textContent = fmt(poolCoin ? Number(poolCoin.amount)/TVX_DEC : 0);
+
+      let inflPct = NaN;
+      try { const infl = await J('/lcd/cosmos/mint/v1beta1/inflation');
+            inflPct = parseFloat(infl.inflation||infl.result||0)*100;
+            By('kpi_inflation').textContent = Number.isFinite(inflPct) ? inflPct.toFixed(2)+'%' : '—';
+      } catch { By('kpi_inflation').textContent = '—'; }
+
+      const ratio = totalSupply>0 ? (bondedTokens/totalSupply) : 0;
+      By('pos_ratio').textContent = Number.isFinite(ratio) ? (ratio*100).toFixed(2)+'%' : '—';
+      const apr = (Number.isFinite(inflPct) && ratio>0) ? (inflPct/ratio) : NaN; // rough
+      By('pos_apr').textContent = Number.isFinite(apr) ? apr.toFixed(2)+'%' : '—';
+
+      const pill = By('conn'); pill.textContent='Connected'; pill.classList.remove('bad'); pill.classList.add('ok');
+    }catch(e){
+      const pill = By('conn'); pill.textContent='Disconnected'; pill.classList.remove('ok'); pill.classList.add('bad');
+    }
+  }
+
+  // ---- PoW + TPS (robust)
+  async function getBlocksWindow(n=20){
+    const latest = await J('/lcd/cosmos/base/tendermint/v1beta1/blocks/latest');
+    const H = Number(latest?.block?.header?.height || 0);
+    const heights = Array.from({length:n}, (_,i)=>H - i).filter(h=>h>0);
+    const rows = [];
+    for (const h of heights){
+      try { rows.push(await J(`/lcd/cosmos/base/tendermint/v1beta1/blocks/${h}`)); } catch {}
+    }
+    return rows;
+  }
+  async function loadTPS_PoW(){
+    try{
+      const N = 20;
+      By('tps_n').textContent = N;
+      const blocks = await getBlocksWindow(N);
+      if (!blocks.length){ By('kpi_tps').textContent='—'; By('avg_bt').textContent='—'; return; }
+
+      // sort by time ascending to be safe
+      const times = blocks.map(b=>new Date(b?.block?.header?.time||Date.now()).getTime()).sort((a,b)=>a-b);
+      const txsSum = blocks.reduce((s,b)=>s + ((b?.block?.data?.txs||[]).length), 0);
+      const secs = Math.max(1, (times[times.length-1]-times[0]) / 1000);
+      const tps = txsSum / secs;
+      By('tps_txs').textContent = txsSum.toString();
+      By('kpi_tps').textContent = Number.isFinite(tps) ? tps.toFixed(2) : '—';
+      const abt = secs / Math.max(1, blocks.length-1);
+      By('avg_bt').textContent = Number.isFinite(abt) ? abt.toFixed(2) : '—';
+
+      // Try optional PoW endpoints; leave as "—" if not present
+      let pow = null;
+      try { pow = await J('/lcd/tvx/pow/status'); } catch {}
+      if (!pow) { try { pow = await J('/lcd/pow/status'); } catch {} }
+      if (pow){
+        if (pow.hashrate !== undefined) By('pow_hash').textContent = String(pow.hashrate);
+        if (pow.difficulty !== undefined) By('pow_diff').textContent = String(pow.difficulty);
+        if (pow.algorithm || pow.algo) By('pow_algo').textContent = String(pow.algorithm || pow.algo);
+      } else {
+        // keep hashrate/difficulty as —; avg block time already shown
+      }
+    }catch{
+      By('kpi_tps').textContent='—'; By('avg_bt').textContent='—';
+    }
+  }
+
+  // ---- Governance
+  async function loadGov(){
+    try{
+      const data = await J('/lcd/cosmos/gov/v1beta1/proposals?proposal_status=PROPOSAL_STATUS_VOTING_PERIOD&pagination.limit=20');
+      const tbody = document.querySelector('#govtbl tbody'); tbody.innerHTML='';
+      (data.proposals || []).forEach(p=>{
+        const tr=document.createElement('tr');
+        const end = p.voting_end_time ? new Date(p.voting_end_time).toLocaleString() : '—';
+        const title = p.title || (p.messages && p.messages[0]?.content?.title) || '—';
+        tr.innerHTML = `<td>${p.id||'—'}</td><td>${title}</td><td>${p.status||'—'}</td><td>${end}</td>`;
+        tbody.appendChild(tr);
+      });
+      if(!tbody.children.length){
+        const tr=document.createElement('tr'); tr.innerHTML='<td colspan="4">No active proposals</td>'; tbody.appendChild(tr);
+      }
+    }catch{
+      const tbody = document.querySelector('#govtbl tbody');
+      tbody.innerHTML = '<tr><td colspan="4">Failed to load governance</td></tr>';
+    }
+  }
+
+  // ---- Live Transactions (last ~20)
+  async function loadTxs(){
+    try{
+      const latest = await J('/lcd/cosmos/base/tendermint/v1beta1/blocks/latest');
+      const H = Number(latest?.block?.header?.height||0);
+      const heights = Array.from({length:20}, (_,i)=>H - i).filter(h=>h>0);
+      const tbody = document.querySelector('#txtbl tbody'); tbody.innerHTML='';
+      let rows=[];
+      for (const h of heights){
+        try{
+          const q = await J(`/lcd/cosmos/tx/v1beta1/txs?events=tx.height=${h}&order_by=ORDER_BY_DESC`);
+          (q.tx_responses || []).forEach(tx=>{
+            rows.push({
+              hash: tx.txhash || '—',
+              height: Number(tx.height||h),
+              code: Number(tx.code||0),
+              time: tx.timestamp ? new Date(tx.timestamp) : null
+            });
+          });
+          if (rows.length>=20) break;
+        }catch{}
+      }
+      rows.sort((a,b)=>(b.time?.getTime()||0)-(a.time?.getTime()||0));
+      rows.slice(0,20).forEach(r=>{
+        const tr = document.createElement('tr');
+        const short = r.hash ? (r.hash.slice(0,8)+'…'+r.hash.slice(-6)) : '—';
+        tr.innerHTML = `<td class="mono">${short}</td><td>${r.height.toLocaleString()}</td><td>${r.code===0?'✓':'✗'}</td><td>${r.time? r.time.toLocaleString():'—'}</td>`;
+        tbody.appendChild(tr);
+      });
+      if (!tbody.children.length){
+        const tr=document.createElement('tr'); tr.innerHTML='<td colspan="4">No recent transactions</td>'; tbody.appendChild(tr);
+      }
+    }catch{
+      const tbody = document.querySelector('#txtbl tbody');
+      tbody.innerHTML = '<tr><td colspan="4">Failed to load transactions</td></tr>';
+    }
+  }
+
+  // ---- Recent Blocks table
+  async function loadBlocks(){
+    try{
+      const res = await J('/lcd/cosmos/base/tendermint/v1beta1/blocks/latest');
+      const latestH = Number(res?.block?.header?.height || 0);
+      const heights = Array.from({length: 15}, (_,i)=>latestH - i).filter(h=>h>0);
+      const tbody = document.querySelector('#blocks tbody'); tbody.innerHTML='';
+      for (const h of heights){
+        try{
+          const b = await J(`/lcd/cosmos/base/tendermint/v1beta1/blocks/${h}`);
+          const hdr = b?.block?.header || {};
+          const txs = (b?.block?.data?.txs || []).length;
+          const tr=document.createElement('tr');
+          tr.innerHTML = `<td>${h.toLocaleString()}</td><td>${txs}</td><td>${hdr.time ? new Date(hdr.time).toLocaleString() : '—'}</td>`;
+          tbody.appendChild(tr);
+        }catch{
+          const tr=document.createElement('tr'); tr.innerHTML=`<td>${h.toLocaleString()}</td><td>—</td><td>—</td>`; tbody.appendChild(tr);
+        }
+      }
+    }catch{
+      const tbody = document.querySelector('#blocks tbody');
+      tbody.innerHTML = '<tr><td colspan="3">Failed to load blocks</td></tr>';
+    }
+  }
+
+  // ---- Wallet (balance only)
+  const chainInfo = {
+    chainId: "TVX",
+    chainName: "TVX Localnet",
+    rpc:  window.location.origin.replace(/\/$/,'') + "/rpc",
+    rest: window.location.origin.replace(/\/$/,'') + "/lcd",
+    bip44: { coinType: 118 },
+    bech32Config: {
+      bech32PrefixAccAddr:"tvx", bech32PrefixAccPub:"tvxpub",
+      bech32PrefixValAddr:"tvxvaloper", bech32PrefixValPub:"tvxvaloperpub",
+      bech32PrefixConsAddr:"tvxvalcons", bech32PrefixConsPub:"tvxvalconspub"
+    },
+    currencies:[{ coinDenom:"TVX", coinMinimalDenom:"utvx", coinDecimals:6 }],
+    feeCurrencies:[{ coinDenom:"TVX", coinMinimalDenom:"utvx", coinDecimals:6 }],
+    stakeCurrency:{ coinDenom:"TVX", coinMinimalDenom:"utvx", coinDecimals:6 },
+    features:["stargate","ibc-transfer"]
+  };
+  async function connectKeplr(){
+    if(!window.keplr){ alert("Install Keplr to continue."); return; }
+    await window.keplr.experimentalSuggestChain(chainInfo);
+    await window.keplr.enable(chainInfo.chainId);
+    const signer = window.getOfflineSigner(chainInfo.chainId);
+    const [{ address }] = await signer.getAccounts();
+    By('addr').textContent = address;
+    const res = await J(`/lcd/cosmos/bank/v1beta1/balances/${address}`);
+    const utvx = (res.balances||[]).find(b=>b.denom==='utvx');
+    const amt = utvx ? Number(utvx.amount)/TVX_DEC : 0;
+    By('balance').textContent = fmt(amt,6) + " TVX";
+  }
+  By('connect').onclick = connectKeplr;
+
+  // ---- Tx search (hash or height)
+  async function search(){
+    const q = By('searchInput').value.trim();
+    const out = By('searchResult'); out.innerHTML = '';
+    if (!q) { out.textContent = 'Enter a TX hash (hex) or a block height number.'; return; }
+
+    // If numeric: block view
+    if (/^\d+$/.test(q)){
+      try{
+        const b = await J(`/lcd/cosmos/base/tendermint/v1beta1/blocks/${q}`);
+        const hdr = b?.block?.header || {};
+        const txs = (b?.block?.data?.txs || []).length;
+        out.innerHTML = `<div class="muted">Block ${Number(q).toLocaleString()}</div>
+          <div>Time: ${hdr.time ? new Date(hdr.time).toLocaleString() : '—'}</div>
+          <div>Txs: ${txs}</div>`;
+      }catch{ out.textContent = 'Block not found.'; }
+      return;
+    }
+
+    // Otherwise treat as tx hash (accept 0x… or plain hex, any case)
+    const hash = q.replace(/^0x/i,'').toUpperCase();
+    if (!/^[0-9A-F]{20,128}$/.test(hash)){ out.textContent='Invalid TX hash format.'; return; }
+    try{
+      const tx = await J(`/lcd/cosmos/tx/v1beta1/txs/${hash}`);
+      const r  = tx.tx_response || tx;
+      const time = r.timestamp ? new Date(r.timestamp).toLocaleString() : '—';
+      const code = Number(r.code||0);
+      const fee = (()=>{ try {
+        const fees = (tx.tx?.auth_info?.fee?.amount||[]).map(c=>Number(c.amount)/TVX_DEC + ' TVX'); 
+        return fees.join(', ') || '0';
+      }catch{return '—';}})();
+      const msgs = (tx.tx?.body?.messages||[]).length || (r.logs?.length||0);
+      out.innerHTML = `
+        <div class="muted">TX ${hash.slice(0,10)}…${hash.slice(-8)}</div>
+        <div>Status: ${code===0?'✅ Success':'❌ Failed ('+code+')'}</div>
+        <div>Height: ${r.height? Number(r.height).toLocaleString() : '—'}</div>
+        <div>Time: ${time}</div>
+        <div>Msgs: ${msgs} • Fee: ${fee}</div>`;
+    }catch{
+      out.textContent = 'Transaction not found.';
+    }
+  }
+  By('btnSearch').onclick = search;
+  By('searchInput').addEventListener('keydown', e=>{ if(e.key==='Enter') search(); });
+
+  // ---- Tick
+  function tick(){
+    loadKpis();
+    loadGov();
+    loadBlocks();
+    loadTxs();
+    loadTPS_PoW();
+  }
+  tick(); setInterval(tick, 5000);
+</script>
+</body>
+</html>
+
