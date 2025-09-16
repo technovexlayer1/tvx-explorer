@@ -1,0 +1,6 @@
+name: Feature request
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: proposal
+    attributes: { label: Proposal, placeholder: "What would you like to see?" }
